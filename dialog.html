@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Sign in</title>
+  <!-- Fallback sign-in window, used only where Excel can't share its signed-in account with add-ins. -->
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script src="config.js"></script>
+  <script src="vendor/msal-browser.min.js"></script>
+</head>
+<body style="font-family:'Segoe UI',Arial,sans-serif;padding:24px;color:#323130">
+  <p id="msg">Signing in to Microsoft…</p>
+  <script>
+    Office.onReady(async () => {
+      const cfg = window.MAILMERGE_CONFIG || {};
+      const scopes = ['User.Read', 'Mail.Send', 'Mail.ReadWrite'];
+      const send = o => Office.context.ui.messageParent(JSON.stringify(o));
+      try {
+        const pca = new msal.PublicClientApplication({
+          auth: {
+            clientId: cfg.clientId,
+            authority: 'https://login.microsoftonline.com/' + (cfg.tenant || 'common'),
+            redirectUri: location.origin + location.pathname,
+          },
+          cache: { cacheLocation: 'localStorage' },
+        });
+        await pca.initialize();
+        const res = await pca.handleRedirectPromise();
+        if (res && res.accessToken) {
+          return send({ token: res.accessToken, exp: res.expiresOn.getTime(), user: res.account.username });
+        }
+        const account = pca.getAllAccounts()[0];
+        if (account) {
+          try {
+            const r = await pca.acquireTokenSilent({ scopes, account });
+            return send({ token: r.accessToken, exp: r.expiresOn.getTime(), user: account.username });
+          } catch (e) { /* fall through to interactive */ }
+        }
+        await pca.acquireTokenRedirect({ scopes, account, prompt: account ? undefined : 'select_account' });
+      } catch (e) {
+        document.getElementById('msg').textContent = 'Sign-in failed: ' + (e.message || e);
+        send({ error: e.message || String(e) });
+      }
+    });
+  </script>
+</body>
+</html>

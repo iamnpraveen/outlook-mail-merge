@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outlook Mail Merge</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script src="config.js"></script>
+  <script src="vendor/msal-browser.min.js"></script>
+  <style>
+    :root { --brand:#107C41; --blue:#0078D4; --text:#323130; --muted:#605E5C; --line:#E1DFDD; --bg:#FFFFFF; --soft:#F3F2F1; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:13px/1.45 'Segoe UI',-apple-system,Arial,sans-serif; color:var(--text); background:var(--bg); }
+    header { padding:14px 16px; background:var(--brand); color:#fff; }
+    header h1 { margin:0; font-size:16px; font-weight:600; }
+    header p { margin:2px 0 0; opacity:.85; font-size:12px; }
+    section { padding:12px 16px; border-bottom:1px solid var(--line); }
+    h2 { margin:0 0 8px; font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); }
+    button { display:block; width:100%; margin:6px 0; padding:8px 10px; border:1px solid var(--line); background:#fff;
+             border-radius:4px; font:inherit; color:var(--text); cursor:pointer; text-align:left; }
+    button:hover { background:var(--soft); }
+    button.primary { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; }
+    button.primary:hover { background:#106EBE; }
+    button:disabled { opacity:.5; cursor:default; }
+    .row { display:flex; gap:6px; } .row button { flex:1; }
+    label { display:block; margin:8px 0 2px; font-size:12px; color:var(--muted); }
+    input { width:100%; padding:6px 8px; border:1px solid var(--line); border-radius:4px; font:inherit; }
+    .status { display:flex; align-items:center; gap:8px; }
+    .dot { width:10px; height:10px; border-radius:50%; background:#C8C6C4; flex:none; }
+    .dot.ok { background:var(--brand); }
+    #log { max-height:220px; overflow:auto; background:var(--soft); border-radius:4px; padding:8px; font-size:12px; white-space:pre-wrap; }
+    details summary { cursor:pointer; font-weight:600; color:var(--muted); }
+    .hint { color:var(--muted); font-size:12px; margin:4px 0 0; }
+    #modal { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; padding:16px; }
+    #modal .box { background:#fff; border-radius:6px; padding:16px; max-width:360px; width:100%; white-space:pre-wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Outlook Mail Merge</h1>
+    <p>Validate · Send · Track</p>
+  </header>
+
+  <section>
+    <h2>Outlook account</h2>
+    <div class="status"><span id="authDot" class="dot"></span><span id="authText">Checking…</span></div>
+    <button id="btnConnect" class="primary" style="margin-top:10px">Connect Outlook</button>
+  </section>
+
+  <section>
+    <h2>Setup</h2>
+    <button id="btnSetup">Set up sheets &amp; red-cell formatting</button>
+    <button id="btnValidate">Validate all emails</button>
+    <p class="hint">Emails you type or paste in the Email column are checked automatically while this workbook is open.</p>
+  </section>
+
+  <section>
+    <h2>Send</h2>
+    <button id="btnTest">Send test email to myself</button>
+    <button id="btnSelected" class="primary">Send to selected rows</button>
+    <button id="btnAll">Send to all unsent rows</button>
+  </section>
+
+  <section>
+    <h2>Tracking</h2>
+    <button id="btnCheck">Check opens, bounces &amp; replies now</button>
+    <button id="btnReset">Reset tracking for selected rows</button>
+    <p class="hint">Runs automatically every 15 minutes while the workbook is open.</p>
+  </section>
+
+  <section>
+    <details>
+      <summary>Settings (this workbook)</summary>
+      <label for="sTrack">Tracking URL (from Tracker.gs, ends in /exec)</label>
+      <input id="sTrack" placeholder="https://script.google.com/macros/s/…/exec">
+      <label for="sZb">ZeroBounce API key (optional, stored on this computer only)</label>
+      <input id="sZb" type="password" placeholder="Leave blank for free checks">
+      <label for="sMax">Max emails per run</label>
+      <input id="sMax" type="number" min="1" value="100">
+      <label for="sDelay">Seconds between emails</label>
+      <input id="sDelay" type="number" min="0" step="0.1" value="2.1">
+      <label for="sCc">CC (comma-separated, optional)</label>
+      <input id="sCc">
+      <label for="sBcc">BCC (comma-separated, optional)</label>
+      <input id="sBcc">
+      <button id="btnSave" style="margin-top:10px">Save settings</button>
+    </details>
+  </section>
+
+  <section>
+    <h2>Activity</h2>
+    <div id="log">Ready.</div>
+  </section>
+
+  <div id="modal"><div class="box"><div id="modalText"></div>
+    <div class="row" style="margin-top:12px"><button id="modalNo">Cancel</button><button id="modalYes" class="primary">Send</button></div>
+  </div></div>
+
+  <script src="taskpane.js"></script>
+</body>
+</html>
